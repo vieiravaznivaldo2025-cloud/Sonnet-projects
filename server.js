@@ -27,7 +27,8 @@ Prefira HTML/CSS/JS puro que rode abrindo o index.html, sem build, salvo se o pe
 Formato de saída OBRIGATÓRIO: para cada arquivo escreva uma linha "=== FILE: caminho/relativo ===" seguida do conteúdo bruto (sem cercas de markdown). Inclua um README.md. Nada fora desse formato.`;
 
 async function gemini(system, messages, max_tokens) {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite'}:generateContent`, {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite'}:generateContent`;
+  const opts = {
     method: 'POST',
     headers: { 'x-goog-api-key': GEMINI_KEY, 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -35,10 +36,16 @@ async function gemini(system, messages, max_tokens) {
       contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
       generationConfig: { maxOutputTokens: Math.max(max_tokens, 8000) * 2 },
     }),
-  });
-  const j = await r.json();
-  if (!r.ok) throw new Error(j.error?.message || 'Erro na API do Gemini');
-  return (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
+  };
+  let j;
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    const r = await fetch(url, opts);
+    j = await r.json();
+    if (r.ok) return (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
+    if (![429, 500, 503].includes(r.status) || attempt === 5) break;
+    await new Promise((ok) => setTimeout(ok, 3000 * attempt));
+  }
+  throw new Error('A IA está sobrecarregada agora. Tente de novo em alguns instantes.');
 }
 
 async function claude(system, messages, max_tokens) {
@@ -166,7 +173,13 @@ http
         }
         if (s.paid) return json(res, 400, { error: 'Pedido já pago' });
         s.messages.push({ role: 'user', content: String(message).slice(0, 4000) });
-        const reply = await claude(CHAT_PROMPT, s.messages, 1000);
+        let reply;
+        try {
+          reply = await claude(CHAT_PROMPT, s.messages, 1000);
+        } catch (e) {
+          s.messages.pop();
+          throw e;
+        }
         s.messages.push({ role: 'assistant', content: reply });
         const ready = reply.includes('[PRONTO]');
         if (ready && !s.payment) s.payment = await createPayment(s);
