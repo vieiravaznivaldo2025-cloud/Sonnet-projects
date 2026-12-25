@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel - Sonnet Projects</title>
+<style>
+body{margin:0;font-family:system-ui;background:#0f1117;color:#eee;padding:20px}
+input,button{padding:10px;border-radius:8px;border:1px solid #333;background:#161a26;color:#eee}
+button{background:#3b5bdb;border:0;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+td,th{padding:10px;border-bottom:1px solid #222;text-align:left;vertical-align:top}
+.ok{color:#51cf66}.wait{color:#fcc419}
+</style></head><body>
+<h2>Painel — pedidos Sonnet Projects</h2>
+<input id="t" type="password" placeholder="ADMIN_TOKEN"> <button onclick="save()">Entrar</button>
+<table><thead><tr><th>Pedido</th><th>Status</th><th>Ação</th></tr></thead><tbody id="b"></tbody></table>
+<script>
+let tok=localStorage.tok||'';t.value=tok;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function save(){tok=t.value;localStorage.tok=tok;load()}
+async function load(){if(!tok)return;
+ const r=await fetch('/api/admin/orders?token='+encodeURIComponent(tok));
+ if(!r.ok){b.innerHTML='<tr><td colspan=3>Token inválido</td></tr>';return}
+ const o=await r.json();
+ b.innerHTML=o.reverse().map(x=>`<tr><td>${esc(x.pedido)}<br><small>${x.sid}</small></td>
+ <td class="${x.paid?'ok':'wait'}">${x.paid?'Pago — '+({building:'criando',done:'entregue',error:'erro'}[x.build]||'na fila'):'Aguardando Pix'}</td>
+ <td>${x.paid?'':`<button onclick="conf('${x.sid}')">Confirmar pagamento</button>`}</td></tr>`).join('')||'<tr><td colspan=3>Nenhum pedido</td></tr>'}
+async function conf(sid){if(!confirm('Você recebeu os R$100 no banco?'))return;
+ await fetch(`/api/admin/confirm?token=${encodeURIComponent(tok)}&sid=${sid}`);load()}
+load();setInterval(load,5000);
+</script></body></html>

@@ -1,0 +1,211 @@
+// Sonnet Projects - chat -> Pix R$100 -> geração do app. Sem dependências (Node 18+).
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { execFileSync } = require('child_process');
+
+const PORT = process.env.PORT || 3000;
+const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY;
+const MP_TOKEN = process.env.MP_ACCESS_TOKEN; // Mercado Pago (Pix)
+const PIX_KEY = process.env.PIX_KEY || '5790f613-2f16-42e1-a2b4-74185396fc99';
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN; // aprova pagamentos Pix manualmente
+const GEMINI_KEY = process.env.GEMINI_API_KEY;
+const MODEL = process.env.MODEL || 'claude-sonnet-4-5';
+const PRICE = 100;
+const OUT = path.join(__dirname, 'projects');
+fs.mkdirSync(OUT, { recursive: true });
+
+const sessions = {};
+
+const CHAT_PROMPT = `Você é a "Sonnet Projects", uma IA que cria apps e jogos sob encomenda.
+Converse em português do Brasil. Entenda o que o cliente quer: tipo (app, site ou jogo), plataforma, funcionalidades, visual, público, regras/mecânicas (jogos), integrações. Faça poucas perguntas por vez, curtas.
+Quando tiver informação suficiente, faça um resumo do pedido e diga que o valor é R$ ${PRICE},00, e termine a mensagem com a marca [PRONTO] numa linha sozinha. Não crie código agora. Só use [PRONTO] quando o cliente já tiver dado detalhes suficientes.`;
+
+const BUILD_PROMPT = `Você é um engenheiro sênior e designer. Construa o projeto COMPLETO e funcional pedido, com o MÁXIMO de realismo e acabamento profissional possível: interface polida, responsiva, animações, estados de erro/carregamento, dados de exemplo realistas. Se for jogo: física/movimento convincentes, gráficos e efeitos detalhados (canvas/WebGL), áudio sintetizado (WebAudio), HUD, menus, pausa, pontuação, dificuldade progressiva e controles por teclado e toque.
+Prefira HTML/CSS/JS puro que rode abrindo o index.html, sem build, salvo se o pedido exigir outra stack.
+Formato de saída OBRIGATÓRIO: para cada arquivo escreva uma linha "=== FILE: caminho/relativo ===" seguida do conteúdo bruto (sem cercas de markdown). Inclua um README.md. Nada fora desse formato.`;
+
+async function gemini(system, messages, max_tokens) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-2.5-flash'}:generateContent`, {
+    method: 'POST',
+    headers: { 'x-goog-api-key': GEMINI_KEY, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+      generationConfig: { maxOutputTokens: Math.max(max_tokens, 8000) * 2, thinkingConfig: { thinkingBudget: 0 } },
+    }),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error?.message || 'Erro na API do Gemini');
+  return (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
+}
+
+async function claude(system, messages, max_tokens) {
+  if (!ANTHROPIC_KEY && GEMINI_KEY) return gemini(system, messages, max_tokens);
+  if (!ANTHROPIC_KEY) throw new Error('Defina GEMINI_API_KEY (grátis) ou ANTHROPIC_API_KEY');
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: MODEL, max_tokens, system, messages }),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error?.message || 'Erro na API da Anthropic');
+  return j.content.map((c) => c.text || '').join('');
+}
+
+const tlv = (id, v) => id + String(v.length).padStart(2, '0') + v;
+function pixCopyPaste(key, amount, txid) {
+  const p =
+    tlv('00', '01') + tlv('01', '12') +
+    tlv('26', tlv('00', 'br.gov.bcb.pix') + tlv('01', key)) +
+    tlv('52', '0000') + tlv('53', '986') + tlv('54', amount.toFixed(2)) +
+    tlv('58', 'BR') + tlv('59', 'SONNET PROJECTS') + tlv('60', 'SAO PAULO') +
+    tlv('62', tlv('05', txid)) + '6304';
+  let crc = 0xffff;
+  for (const c of Buffer.from(p)) {
+    crc ^= c << 8;
+    for (let i = 0; i < 8; i++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+  }
+  return p + crc.toString(16).toUpperCase().padStart(4, '0');
+}
+
+async function createPayment(s) {
+  if (!MP_TOKEN && PIX_KEY) {
+    return { id: 'pix-' + s.id, qr: pixCopyPaste(PIX_KEY, PRICE, s.id.replace(/-/g, '').slice(0, 25)), qrImg: null, manual: true };
+  }
+  if (!MP_TOKEN) return { id: 'mock-' + s.id, qr: 'MODO-TESTE-SEM-PIX-REAL', qrImg: null, mock: true };
+  const r = await fetch('https://api.mercadopago.com/v1/payments', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${MP_TOKEN}`, 'content-type': 'application/json', 'X-Idempotency-Key': s.id },
+    body: JSON.stringify({
+      transaction_amount: PRICE,
+      payment_method_id: 'pix',
+      description: 'Sonnet Projects - criação de app',
+      payer: { email: s.email || 'cliente@sonnetprojects.com' },
+    }),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.message || 'Erro ao criar pagamento');
+  const t = j.point_of_interaction.transaction_data;
+  return { id: String(j.id), qr: t.qr_code, qrImg: t.qr_code_base64 };
+}
+
+async function isPaid(s) {
+  if (s.paid) return true;
+  if (!s.payment || s.payment.mock || s.payment.manual) return false;
+  const r = await fetch(`https://api.mercadopago.com/v1/payments/${s.payment.id}`, {
+    headers: { Authorization: `Bearer ${MP_TOKEN}` },
+  });
+  const j = await r.json();
+  if (j.status === 'approved' && j.transaction_amount >= PRICE) s.paid = true;
+  return !!s.paid;
+}
+
+async function build(s) {
+  s.build = 'building';
+  try {
+    const convo = s.messages.map((m) => `${m.role === 'user' ? 'Cliente' : 'IA'}: ${m.content}`).join('\n');
+    const text = await claude(BUILD_PROMPT, [{ role: 'user', content: `Conversa com o cliente:\n${convo}\n\nConstrua o projeto agora.` }], 16000);
+    const dir = path.join(OUT, s.id);
+    const parts = text.split(/^=== FILE: (.+?) ===\s*$/m);
+    s.files = [];
+    for (let i = 1; i < parts.length; i += 2) {
+      const rel = path.normalize(parts[i].trim()).replace(/^(\.\.[/\\])+/, '');
+      const full = path.join(dir, rel);
+      if (!full.startsWith(dir + path.sep)) continue;
+      fs.mkdirSync(path.dirname(full), { recursive: true });
+      fs.writeFileSync(full, parts[i + 1].replace(/^\n/, ''));
+      s.files.push(rel);
+    }
+    if (!s.files.length) throw new Error('Nenhum arquivo gerado');
+    execFileSync('tar', ['-czf', path.join(OUT, s.id + '.tar.gz'), '-C', dir, '.']);
+    s.build = 'done';
+  } catch (e) {
+    s.build = 'error';
+    s.error = e.message;
+  }
+}
+
+const json = (res, code, obj) => {
+  res.writeHead(code, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(obj));
+};
+const body = (req) =>
+  new Promise((ok) => {
+    let d = '';
+    req.on('data', (c) => (d += c));
+    req.on('end', () => ok(d ? JSON.parse(d) : {}));
+  });
+
+http
+  .createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url, 'http://x');
+      if (req.method === 'GET' && url.pathname === '/') {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        return res.end(fs.readFileSync(path.join(__dirname, 'index.html')));
+      }
+      if (req.method === 'GET' && url.pathname === '/admin') {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        return res.end(fs.readFileSync(path.join(__dirname, 'admin.html')));
+      }
+      if (req.method === 'POST' && url.pathname === '/api/chat') {
+        const { sid, message } = await body(req);
+        let s = sessions[sid];
+        if (!s) {
+          const id = crypto.randomUUID();
+          s = sessions[id] = { id, messages: [], paid: false };
+        }
+        if (s.paid) return json(res, 400, { error: 'Pedido já pago' });
+        s.messages.push({ role: 'user', content: String(message).slice(0, 4000) });
+        const reply = await claude(CHAT_PROMPT, s.messages, 1000);
+        s.messages.push({ role: 'assistant', content: reply });
+        const ready = reply.includes('[PRONTO]');
+        if (ready && !s.payment) s.payment = await createPayment(s);
+        return json(res, 200, {
+          sid: s.id,
+          reply: reply.replace('[PRONTO]', '').trim(),
+          payment: ready ? { qr: s.payment.qr, qrImg: s.payment.qrImg, mock: !!s.payment.mock, price: PRICE } : null,
+        });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/status') {
+        const s = sessions[url.searchParams.get('sid')];
+        if (!s) return json(res, 404, { error: 'Sessão não encontrada' });
+        if (await isPaid(s) && !s.build) build(s);
+        return json(res, 200, { paid: s.paid, build: s.build || null, files: s.files, error: s.error });
+      }
+      if (url.pathname.startsWith('/api/admin/')) {
+        if (!ADMIN_TOKEN || url.searchParams.get('token') !== ADMIN_TOKEN) return json(res, 403, { error: 'Token inválido' });
+        if (url.pathname === '/api/admin/orders') {
+          return json(res, 200, Object.values(sessions).filter((x) => x.payment).map((x) => ({
+            sid: x.id, paid: x.paid, build: x.build || null,
+            pedido: x.messages.filter((m) => m.role === 'user').map((m) => m.content).join(' | ').slice(0, 300),
+          })));
+        }
+        if (url.pathname === '/api/admin/confirm') {
+          const x = sessions[url.searchParams.get('sid')];
+          if (!x?.payment) return json(res, 404, { error: 'Sem cobrança' });
+          x.paid = true;
+          return json(res, 200, { ok: true });
+        }
+      }
+      if (req.method === 'POST' && url.pathname === '/api/mock-pay') {
+        if (MP_TOKEN) return json(res, 403, { error: 'Indisponível' });
+        const s = sessions[(await body(req)).sid];
+        if (!s?.payment) return json(res, 404, { error: 'Sem cobrança' });
+        s.paid = true;
+        return json(res, 200, { ok: true });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/download') {
+        const s = sessions[url.searchParams.get('sid')];
+        if (!s || !s.paid || s.build !== 'done') return json(res, 403, { error: 'Não liberado' });
+        res.writeHead(200, { 'content-type': 'application/gzip', 'content-disposition': 'attachment; filename="projeto.tar.gz"' });
+        return fs.createReadStream(path.join(OUT, s.id + '.tar.gz')).pipe(res);
+      }
+      json(res, 404, { error: 'Not found' });
+    } catch (e) {
+      json(res, 500, { error: e.message });
+    }
+  })
+  .listen(PORT, () => console.log(`Sonnet Projects em http://localhost:${PORT} ${MP_TOKEN ? '(Mercado Pago)' : '(Pix manual)'}`));

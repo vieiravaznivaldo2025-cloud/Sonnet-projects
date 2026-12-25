@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sonnet Projects</title>
+<style>
+body{margin:0;font-family:system-ui;background:#0f1117;color:#eee;display:flex;flex-direction:column;height:100vh}
+h1{margin:0;padding:14px 20px;font-size:18px;border-bottom:1px solid #222}
+#log{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:75%;padding:10px 14px;border-radius:12px;white-space:pre-wrap}
+.u{align-self:flex-end;background:#3b5bdb}.a{align-self:flex-start;background:#1c2030}
+form{display:flex;gap:8px;padding:14px;border-top:1px solid #222}
+input{flex:1;padding:12px;border-radius:8px;border:1px solid #333;background:#161a26;color:#eee}
+button{padding:12px 18px;border:0;border-radius:8px;background:#3b5bdb;color:#fff;cursor:pointer}
+.pay{background:#1c2030;border:1px solid #3b5bdb;border-radius:12px;padding:14px;align-self:flex-start;max-width:75%}
+.pay textarea{width:100%;height:70px;background:#0f1117;color:#eee;border:1px solid #333}
+</style></head><body>
+<h1>✨ Sonnet Projects — conte sua ideia, a IA cria o app ou jogo</h1>
+<div id="log"></div>
+<form id="f"><input id="i" placeholder="Descreva o que você quer..." autocomplete="off"><button>Enviar</button></form>
+<script>
+let sid=null,polling=null;const log=document.getElementById('log');
+const add=(t,c)=>{const d=document.createElement('div');d.className='m '+c;d.textContent=t;log.append(d);log.scrollTop=1e9;return d};
+add('Olá! Sou a Sonnet Projects. Me conte o que você quer criar (app, site ou jogo).','a');
+f.onsubmit=async e=>{e.preventDefault();const t=i.value.trim();if(!t)return;i.value='';add(t,'u');
+ const r=await fetch('/api/chat',{method:'POST',body:JSON.stringify({sid,message:t})});const j=await r.json();
+ if(j.error)return add('Erro: '+j.error,'a');sid=j.sid;add(j.reply,'a');if(j.payment)showPay(j.payment)};
+function showPay(p){const d=document.createElement('div');d.className='pay';
+ d.innerHTML=`<b>Pague R$ ${p.price},00 via Pix para eu começar a criar:</b><br>`+(p.qrImg?`<img width=200 src="data:image/png;base64,${p.qrImg}"><br>`:'')+
+ `<textarea readonly>${p.qr}</textarea><div id="st">Aguardando pagamento...</div>`+(p.mock?'<button id="mp">Simular pagamento (modo teste)</button>':'');
+ log.append(d);if(p.mock)d.querySelector('#mp').onclick=()=>fetch('/api/mock-pay',{method:'POST',body:JSON.stringify({sid})});
+ clearInterval(polling);polling=setInterval(async()=>{const s=await(await fetch('/api/status?sid='+sid)).json();const st=d.querySelector('#st');
+  if(s.build==='building')st.textContent='✅ Pago! Criando seu projeto (pode levar alguns minutos)...';
+  else if(s.build==='done'){clearInterval(polling);st.innerHTML='🎉 Pronto! <a style="color:#8fa8ff" href="/api/download?sid='+sid+'">Baixar projeto (.tar.gz)</a><br>Arquivos: '+s.files.join(', ')}
+  else if(s.build==='error'){clearInterval(polling);st.textContent='Erro: '+s.error}},3000)}
+</script></body></html>
