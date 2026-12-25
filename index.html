@@ -18,7 +18,7 @@ button{padding:12px 18px;border:0;border-radius:8px;background:#3b5bdb;color:#ff
 <form id="f"><input id="i" placeholder="Descreva o que você quer..." autocomplete="off"><button>Enviar</button></form>
 <script>
 let sid=null,polling=null;const log=document.getElementById('log');
-const add=(t,c)=>{const d=document.createElement('div');d.className='m '+c;d.textContent=t;log.append(d);log.scrollTop=1e9;return d};
+const add=(t,c)=>{const d=document.createElement('div');d.className='m '+c;d.textContent=t.replace(/\*\*/g,'');log.append(d);log.scrollTop=1e9;return d};
 add('Olá! Sou a Sonnet Projects. Me conte o que você quer criar (app, site ou jogo).','a');
 f.onsubmit=async e=>{e.preventDefault();const t=i.value.trim();if(!t)return;i.value='';add(t,'u');
  const r=await fetch('/api/chat',{method:'POST',body:JSON.stringify({sid,message:t})});const j=await r.json();

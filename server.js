@@ -104,19 +104,26 @@ async function isPaid(s) {
 
 async function build(s) {
   s.build = 'building';
+  s.tries = (s.tries || 0) + 1;
   try {
     const convo = s.messages.map((m) => `${m.role === 'user' ? 'Cliente' : 'IA'}: ${m.content}`).join('\n');
     const text = await claude(BUILD_PROMPT, [{ role: 'user', content: `Conversa com o cliente:\n${convo}\n\nConstrua o projeto agora.` }], 16000);
     const dir = path.join(OUT, s.id);
-    const parts = text.split(/^=== FILE: (.+?) ===\s*$/m);
+    const unfence = (c) => c.replace(/^\s*```[\w-]*\n/, '').replace(/\n```\s*$/, '\n');
+    const parts = text.split(/^[ \t]*[#*=_-]*\s*FILE:\s*`?(.+?)`?\s*[#*=_-]*\s*$/im);
     s.files = [];
-    for (let i = 1; i < parts.length; i += 2) {
-      const rel = path.normalize(parts[i].trim()).replace(/^(\.\.[/\\])+/, '');
+    const save = (name, content) => {
+      const rel = path.normalize(name.trim()).replace(/^(\.\.[/\\])+/, '').replace(/^[/\\]+/, '');
       const full = path.join(dir, rel);
-      if (!full.startsWith(dir + path.sep)) continue;
+      if (!rel || !full.startsWith(dir + path.sep)) return;
       fs.mkdirSync(path.dirname(full), { recursive: true });
-      fs.writeFileSync(full, parts[i + 1].replace(/^\n/, ''));
+      fs.writeFileSync(full, content);
       s.files.push(rel);
+    };
+    for (let i = 1; i < parts.length; i += 2) save(parts[i], unfence(parts[i + 1].replace(/^\n/, '')));
+    if (!s.files.length) {
+      const html = text.match(/```html\n([\s\S]*?)```/i);
+      if (html) save('index.html', html[1]);
     }
     if (!s.files.length) throw new Error('Nenhum arquivo gerado');
     execFileSync('tar', ['-czf', path.join(OUT, s.id + '.tar.gz'), '-C', dir, '.']);
@@ -172,7 +179,7 @@ http
       if (req.method === 'GET' && url.pathname === '/api/status') {
         const s = sessions[url.searchParams.get('sid')];
         if (!s) return json(res, 404, { error: 'Sessão não encontrada' });
-        if (await isPaid(s) && !s.build) build(s);
+        if (await isPaid(s) && (!s.build || (s.build === 'error' && (s.tries || 0) < 3))) build(s);
         return json(res, 200, { paid: s.paid, build: s.build || null, files: s.files, error: s.error });
       }
       if (url.pathname.startsWith('/api/admin/')) {
