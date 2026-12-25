@@ -12,11 +12,30 @@ input{flex:1;padding:12px;border-radius:8px;border:1px solid #333;background:#16
 button{padding:12px 18px;border:0;border-radius:8px;background:#3b5bdb;color:#fff;cursor:pointer}
 .pay{background:#1c2030;border:1px solid #3b5bdb;border-radius:12px;padding:14px;align-self:flex-start;max-width:75%}
 .pay textarea{width:100%;height:70px;background:#0f1117;color:#eee;border:1px solid #333}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:50}
+#promo{position:fixed;left:50%;top:50%;z-index:60;transform:translate(-50%,-50%);transform-origin:100% 100%;text-align:center;pointer-events:none;width:86vw;max-width:460px}
+#promo .box{position:relative;margin-top:46px;padding:22px 16px;border-radius:16px;background:linear-gradient(135deg,#b3122a,#7d0a1c);border:2px solid #fff;box-shadow:0 8px 30px #000a;font-size:22px;font-weight:800;color:#fff;overflow:hidden}
+#promo .box small{display:block;font-size:14px;font-weight:600;color:#ffe9a8;margin-bottom:6px}
+#promo .box b{color:#ffd54a;font-size:30px}
+#promo .hat{position:absolute;left:12px;top:-40px;width:110px;height:90px;transform:rotate(-12deg)}
+#promo .f{position:absolute;top:-12px;color:#fff;animation:fl linear infinite}
+@keyframes fl{to{transform:translateY(190px) rotate(180deg)}}
+#promo.out{animation:tomba 1.6s ease-in forwards}
+@keyframes tomba{0%{transform:translate(-50%,-50%) rotate(0)}60%{transform:translate(-50%,-50%) rotate(35deg)}100%{transform:translate(-20%,120vh) rotate(95deg);opacity:0}}
 </style></head><body>
-<h1>✨ Sonnet Projects — conte sua ideia, a IA cria o app ou jogo</h1>
+<canvas id="snow"></canvas>
+<div id="promo"><svg class="hat" viewBox="0 0 110 90"><path d="M10 78 Q20 20 70 8 Q60 30 98 62 L100 78Z" fill="#d81b36"/><rect x="4" y="68" width="104" height="22" rx="11" fill="#fff"/><circle cx="72" cy="9" r="10" fill="#fff"/></svg><div class="box" id="pbox"><small>🎄 Promoção de Natal 🎅</small>Por tempo limitado:<br><b>R$ 90</b> por app!</div></div>
+<h1>🎄 Sonnet Projects — conte sua ideia, a IA cria o app ou jogo</h1>
 <div id="log"></div>
 <form id="f"><button type="button" id="clip" title="Anexar foto ou vídeo">📎</button><input id="file" type="file" accept="image/*,video/*" multiple hidden><input id="i" placeholder="Descreva o que você quer..." autocomplete="off"><button>Enviar</button></form>
 <div id="chips" style="padding:0 14px 8px;font-size:13px;color:#8fa8ff"></div>
+<script>
+(()=>{const c=document.getElementById('snow'),x=c.getContext('2d');let W,H;const r=()=>{W=c.width=innerWidth;H=c.height=innerHeight};r();addEventListener('resize',r);
+const fl=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*3,v:.6+Math.random()*1.4,d:Math.random()*6}));
+(function t(){x.clearRect(0,0,W,H);x.fillStyle='#fff';x.beginPath();for(const f of fl){f.y+=f.v;f.d+=.02;f.x+=Math.sin(f.d)*.6;if(f.y>H){f.y=-5;f.x=Math.random()*W}x.moveTo(f.x+f.r,f.y);x.arc(f.x,f.y,f.r,0,7)}x.fill();requestAnimationFrame(t)})();
+const b=document.getElementById('pbox');for(let i=0;i<14;i++){const s=document.createElement('span');s.className='f';s.textContent='❄';s.style.left=Math.random()*95+'%';s.style.fontSize=8+Math.random()*10+'px';s.style.animationDuration=2+Math.random()*3+'s';s.style.animationDelay=-Math.random()*4+'s';b.appendChild(s)}
+const p=document.getElementById('promo');setTimeout(()=>{p.classList.add('out');setTimeout(()=>p.remove(),1700)},6000)})();
+</script>
 <script>
 let sid=null,polling=null;const log=document.getElementById('log');
 const add=(t,c)=>{const d=document.createElement('div');d.className='m '+c;d.textContent=t.replace(/\*\*/g,'');log.append(d);log.scrollTop=1e9;return d};

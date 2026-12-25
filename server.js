@@ -1,4 +1,4 @@
-// Sonnet Projects - chat -> Pix R$100 -> geração do app. Sem dependências (Node 18+).
+// Sonnet Projects - chat -> Pix R$90 -> geração do app. Sem dependências (Node 18+).
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -12,7 +12,7 @@ const PIX_KEY = process.env.PIX_KEY || '5790f613-2f16-42e1-a2b4-74185396fc99';
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN; // aprova pagamentos Pix manualmente
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
 const MODEL = process.env.MODEL || 'claude-sonnet-4-5';
-const PRICE = 100;
+const PRICE = 90;
 const OUT = path.join(__dirname, 'projects');
 fs.mkdirSync(OUT, { recursive: true });
 
