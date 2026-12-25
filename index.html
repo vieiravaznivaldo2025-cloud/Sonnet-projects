@@ -46,10 +46,21 @@ body.chat{background:linear-gradient(180deg,#3a3f8f 0%,#1a1a26 40%,#14141c 100%)
 #promo.go .l{transition:transform 1.4s cubic-bezier(.5,0,1,.6),opacity 1.4s;transform:translate(var(--dx),60vh) rotate(var(--r));opacity:0}
 #promo.go .fk{animation:none;transition:transform 1.5s ease-in;transform:translateY(80vh) rotate(300deg)}
 #promo.go .hat{transition:transform 1.4s ease-in,opacity 1.4s;transform:translate(40px,115vh) rotate(80deg);opacity:0}
+#adm{position:fixed;top:0;right:0;bottom:0;width:min(86vw,340px);z-index:90;background:#12121cf2;border-left:1px solid #ffffff2a;backdrop-filter:blur(14px);transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;padding:14px;gap:10px;color:#eee;font-size:14px}
+#adm.open{transform:none}
+#admTab{position:fixed;right:0;top:45%;z-index:91;display:none;width:30px;height:64px;border:0;border-radius:12px 0 0 12px;background:#fff;color:#14141c;font-size:18px;cursor:pointer}
+#adm h3{margin:0;font-size:16px}
+#adm button.b{border:0;border-radius:10px;padding:10px;background:#fff;color:#14141c;font-weight:700;cursor:pointer}
+#adm .o{background:#23242f;border-radius:12px;padding:10px;font-size:13px;line-height:1.35}
+#adm .o small{color:#9aa}
+#fxc{position:fixed;inset:0;pointer-events:none;z-index:80}
 </style></head><body>
 <canvas id="snow"></canvas>
 <div id="promo"><svg class="hat" viewBox="0 0 110 90"><path d="M10 78 Q20 20 70 8 Q60 30 98 62 L100 78Z" fill="#e8213d"/><rect x="4" y="68" width="104" height="22" rx="11" fill="#fff"/><circle cx="72" cy="9" r="10" fill="#fff"/></svg><div id="pbox"><div class="fkw" id="fkw"></div><div id="ptxt"><span class="ln" data-t="Por tempo limitado"></span><span class="ln big" data-t="R$ 90 por app"></span></div></div></div>
-<nav>🎄 Sonnet Projects</nav>
+<canvas id="fxc"></canvas>
+<button id="admTab" title="Admin">⚙</button>
+<div id="adm"><h3>🔒 Painel Admin</h3><button class="b" id="fxBtn">🎆 Lançar fogos para todos</button><div id="admList" style="flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px"></div><button class="b" id="admOut" style="background:#ffffff22;color:#fff">Sair</button></div>
+<nav id="nav">🎄 Sonnet Projects</nav>
 <div id="hero">
 <h1>O que vamos criar?</h1>
 <p class="sub">Conte sua ideia e a IA constrói seu app ou jogo.</p>
@@ -70,6 +81,29 @@ const p=document.getElementById('promo'),tx=document.getElementById('fkw');
 p.querySelectorAll('.ln').forEach(e=>{for(const ch of e.dataset.t){const s=document.createElement('span');s.className='l';s.textContent=ch;s.style.setProperty('--dx',(Math.random()*160-30)+'px');s.style.setProperty('--r',(Math.random()*540-100)+'deg');s.style.transitionDelay=Math.random()*.6+'s';e.appendChild(s)}});
 for(let i=0;i<26;i++){const im=new Image();im.src=flakeSprite(24,i%3).toDataURL();im.className='fk';im.style.left=(3+Math.random()*92)+'%';im.style.width=im.style.height=(6+Math.random()*4)+'px';im.style.animationDuration=(2+Math.random()*2.5)+'s';im.style.animationDelay=-Math.random()*4+'s';tx.appendChild(im)}
 setTimeout(()=>{p.classList.add('tilt');setTimeout(()=>{p.classList.add('go');setTimeout(()=>p.remove(),2600)},900)},7000)})();
+</script>
+<script>
+const fxc=document.getElementById('fxc'),fx=fxc.getContext('2d');let parts=[],fxOn=false;
+function fit(){fxc.width=innerWidth;fxc.height=innerHeight}fit();addEventListener('resize',fit);
+function boom(x,y){const hue=Math.random()*360,n=70;for(let k=0;k<n;k++){const a=k/n*Math.PI*2,v=2+Math.random()*3.5;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:'hsl('+(hue+Math.random()*40)+',100%,62%)'})}if(!fxOn){fxOn=true;requestAnimationFrame(fxLoop)}}
+function fxLoop(){fx.globalCompositeOperation='destination-out';fx.fillStyle='rgba(0,0,0,.18)';fx.fillRect(0,0,fxc.width,fxc.height);fx.globalCompositeOperation='lighter';
+ for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.vx*=.985;p.l-=.012;fx.fillStyle=p.c;fx.globalAlpha=Math.max(p.l,0);fx.beginPath();fx.arc(p.x,p.y,2.2,0,7);fx.fill()}
+ fx.globalAlpha=1;parts=parts.filter(p=>p.l>0);if(parts.length)requestAnimationFrame(fxLoop);else{fxOn=false;fx.clearRect(0,0,fxc.width,fxc.height)}}
+function fireworks(){for(let k=0;k<9;k++)setTimeout(()=>boom(fxc.width*(.15+Math.random()*.7),fxc.height*(.15+Math.random()*.4)),k*450)}
+let lastFx=null;setInterval(async()=>{try{const j=await(await fetch('/api/fx')).json();if(lastFx!==null&&j.n!==lastFx)fireworks();lastFx=j.n}catch(e){}},3000);
+let atok=localStorage.adm||'',admT=null;const adm=document.getElementById('adm'),admTab=document.getElementById('admTab');
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+async function admLoad(){const r=await fetch('/api/admin/orders?token='+encodeURIComponent(atok));if(!r.ok){admOff();return false}
+ const l=await r.json();admList.innerHTML=l.length?'':'<div class="o">Nenhum pedido ainda.</div>';
+ for(const o of l){const d=document.createElement('div');d.className='o';d.innerHTML='<b>'+(o.paid?'✅ Pago':'⏳ Aguardando')+'</b>'+(o.build?' · '+esc(o.build):'')+'<br><small>'+esc(o.pedido)+'</small>';
+  if(!o.paid){const b=document.createElement('button');b.className='b';b.style.marginTop='6px';b.textContent='Confirmar pagamento';b.onclick=async()=>{await fetch('/api/admin/confirm?token='+encodeURIComponent(atok)+'&sid='+o.sid);admLoad()};d.append(b)}admList.append(d)}return true}
+function admOn(){admTab.style.display='block';admLoad();clearInterval(admT);admT=setInterval(admLoad,5000)}
+function admOff(){clearInterval(admT);admTab.style.display='none';adm.classList.remove('open');localStorage.removeItem('adm');atok=''}
+admTab.onclick=()=>adm.classList.toggle('open');
+admOut.onclick=admOff;
+fxBtn.onclick=async()=>{await fetch('/api/admin/fireworks?token='+encodeURIComponent(atok));fireworks()};
+let taps=0,tt;nav.onclick=()=>{taps++;clearTimeout(tt);tt=setTimeout(()=>taps=0,1500);if(taps>=5){taps=0;if(atok)return admOn();const p=prompt('Senha do admin:');if(p){atok=p;fetch('/api/admin/orders?token='+encodeURIComponent(p)).then(r=>{if(r.ok){localStorage.adm=p;admOn()}else{atok='';alert('Senha incorreta')}})}}};
+if(atok)admOn();
 </script>
 <script>
 let sid=null,polling=null;const log=document.getElementById('log');
