@@ -14,6 +14,7 @@ const GEMINI_KEY = process.env.GEMINI_API_KEY;
 const MODEL = process.env.MODEL || 'claude-sonnet-4-5';
 const PRICE = 90;
 let fxCount = 0;
+let fxLast = { type: null, url: '' };
 const OUT = path.join(__dirname, 'projects');
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -240,7 +241,7 @@ http
         if (await isPaid(s) && (!s.build || (s.build === 'error' && (s.tries || 0) < 3))) build(s);
         return json(res, 200, { paid: s.paid, build: s.build || null, files: s.files, error: s.error });
       }
-      if (req.method === 'GET' && url.pathname === '/api/fx') return json(res, 200, { n: fxCount });
+      if (req.method === 'GET' && url.pathname === '/api/fx') return json(res, 200, { n: fxCount, ...fxLast });
       if (url.pathname.startsWith('/api/admin/')) {
         if (!ADMIN_TOKEN || url.searchParams.get('token') !== ADMIN_TOKEN) return json(res, 403, { error: 'Token inválido' });
         if (url.pathname === '/api/admin/orders') {
@@ -249,7 +250,12 @@ http
             pedido: x.messages.filter((m) => m.role === 'user').map((m) => m.content).join(' | ').slice(0, 300),
           })));
         }
-        if (url.pathname === '/api/admin/fireworks') {
+        if (url.pathname === '/api/admin/fx') {
+          const type = url.searchParams.get('type');
+          const link = url.searchParams.get('url') || '';
+          if (!['fireworks', 'smoke', 'scene', 'music', 'stop'].includes(type)) return json(res, 400, { error: 'Tipo inválido' });
+          if (type === 'music' && !/^https:\/\/\S+$/.test(link)) return json(res, 400, { error: 'Link https inválido' });
+          fxLast = { type, url: type === 'music' ? link : '' };
           fxCount++;
           return json(res, 200, { n: fxCount });
         }

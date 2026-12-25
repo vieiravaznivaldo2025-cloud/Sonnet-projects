@@ -54,12 +54,24 @@ body.chat{background:linear-gradient(180deg,#3a3f8f 0%,#1a1a26 40%,#14141c 100%)
 #adm .o{background:#23242f;border-radius:12px;padding:10px;font-size:13px;line-height:1.35}
 #adm .o small{color:#9aa}
 #fxc{position:fixed;inset:0;pointer-events:none;z-index:80}
+#smk{position:fixed;inset:0;pointer-events:none;z-index:85}
+#scene{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:radial-gradient(circle,#06200acc,#000d);opacity:0;transition:opacity .8s;pointer-events:none}
+#scene.on{display:flex}#scene.show{opacity:1}
+#scene svg{width:min(88vw,360px);height:auto;filter:drop-shadow(0 0 18px #19ff6a66)}
+.eye{animation:bl 2.4s infinite}@keyframes bl{0%,92%,100%{opacity:1}95%{opacity:.1}}
 </style></head><body>
 <canvas id="snow"></canvas>
 <div id="promo"><svg class="hat" viewBox="0 0 110 90"><path d="M10 78 Q20 20 70 8 Q60 30 98 62 L100 78Z" fill="#e8213d"/><rect x="4" y="68" width="104" height="22" rx="11" fill="#fff"/><circle cx="72" cy="9" r="10" fill="#fff"/></svg><div id="pbox"><div class="fkw" id="fkw"></div><div id="ptxt"><span class="ln" data-t="Por tempo limitado"></span><span class="ln big" data-t="R$ 90 por app"></span></div></div></div>
+<div id="scene"><svg viewBox="0 0 360 300"><rect x="4" y="4" width="352" height="292" rx="20" fill="#02100566" stroke="#19ff6a" stroke-width="2"/>
+<g transform="translate(40 92) scale(0.85)" opacity="0.75"><path d="M-22 60 Q-24 10 0 6 Q24 10 22 60Z" fill="#050a06"/><path d="M-17 14 Q-18 -14 0 -18 Q18 -14 17 14 Q0 22 -17 14Z" fill="#0a1a0e" stroke="#19ff6a55"/><ellipse class="eye" cx="-3" cy="0" rx="3" ry="1.6" fill="#19ff6a"/><ellipse class="eye" cx="7" cy="0" rx="3" ry="1.6" fill="#19ff6a"/></g><g transform="translate(100 82) scale(1)" opacity="0.85"><path d="M-22 60 Q-24 10 0 6 Q24 10 22 60Z" fill="#050a06"/><path d="M-17 14 Q-18 -14 0 -18 Q18 -14 17 14 Q0 22 -17 14Z" fill="#0a1a0e" stroke="#19ff6a55"/><ellipse class="eye" cx="2" cy="0" rx="3" ry="1.6" fill="#19ff6a"/><ellipse class="eye" cx="10" cy="0" rx="3" ry="1.6" fill="#19ff6a"/></g><g transform="translate(260 82) scale(1)" opacity="0.85"><path d="M-22 60 Q-24 10 0 6 Q24 10 22 60Z" fill="#050a06"/><path d="M-17 14 Q-18 -14 0 -18 Q18 -14 17 14 Q0 22 -17 14Z" fill="#0a1a0e" stroke="#19ff6a55"/><ellipse class="eye" cx="-10" cy="0" rx="3" ry="1.6" fill="#19ff6a"/><ellipse class="eye" cx="-2" cy="0" rx="3" ry="1.6" fill="#19ff6a"/></g><g transform="translate(320 92) scale(0.85)" opacity="0.75"><path d="M-22 60 Q-24 10 0 6 Q24 10 22 60Z" fill="#050a06"/><path d="M-17 14 Q-18 -14 0 -18 Q18 -14 17 14 Q0 22 -17 14Z" fill="#0a1a0e" stroke="#19ff6a55"/><ellipse class="eye" cx="-9" cy="0" rx="3" ry="1.6" fill="#19ff6a"/><ellipse class="eye" cx="1" cy="0" rx="3" ry="1.6" fill="#19ff6a"/></g><g transform="translate(180 70) scale(1.1)" opacity="0.9"><path d="M-22 60 Q-24 10 0 6 Q24 10 22 60Z" fill="#050a06"/><path d="M-17 14 Q-18 -14 0 -18 Q18 -14 17 14 Q0 22 -17 14Z" fill="#0a1a0e" stroke="#19ff6a55"/><ellipse class="eye" cx="-6" cy="0" rx="3" ry="1.6" fill="#19ff6a"/><ellipse class="eye" cx="6" cy="0" rx="3" ry="1.6" fill="#19ff6a"/></g>
+<g transform="translate(180 150)"><circle cx="0" cy="-8" r="34" fill="#101c14" stroke="#19ff6a" stroke-width="2"/><circle cx="0" cy="-14" r="12" fill="#2a3d30"/><path d="M-22 14 Q0 -6 22 14 L22 22 Q0 34 -22 22Z" fill="#2a3d30"/></g>
+<text x="180" y="232" text-anchor="middle" fill="#19ff6a" font-family="monospace" font-size="30" font-weight="700">inc0mu</text>
+<rect x="150" y="244" width="60" height="26" rx="6" fill="#19ff6a"/><text x="180" y="263" text-anchor="middle" fill="#021005" font-family="monospace" font-size="18" font-weight="800">R6</text></svg></div>
+<canvas id="smk"></canvas><audio id="bgm" loop preload="none"></audio>
 <canvas id="fxc"></canvas>
 <button id="admTab" title="Admin">⚙</button>
-<div id="adm"><h3>🔒 Painel Admin</h3><button class="b" id="fxBtn">🎆 Lançar fogos para todos</button><div id="admList" style="flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px"></div><button class="b" id="admOut" style="background:#ffffff22;color:#fff">Sair</button></div>
+<div id="adm"><h3>🔒 Painel Admin</h3><button class="b" id="fxBtn">🎆 Lançar fogos para todos</button><button class="b" id="smBtn">💨 Lançar fumaça para todos</button><button class="b" id="scBtn">🕶️ Mostrar cena inc0mu</button>
+<input id="mUrl" placeholder="Link https do áudio (mp3)" style="padding:10px;border-radius:10px;border:0;background:#23242f;color:#fff"><div style="display:flex;gap:6px"><button class="b" id="mBtn" style="flex:1">🎵 Tocar música</button><button class="b" id="mStop" style="flex:1;background:#ffffff22;color:#fff">⏹ Parar</button></div><div id="admList" style="flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px"></div><button class="b" id="admOut" style="background:#ffffff22;color:#fff">Sair</button></div>
 <nav id="nav">🎄 Sonnet Projects</nav>
 <div id="hero">
 <h1>O que vamos criar?</h1>
@@ -90,7 +102,15 @@ function fxLoop(){fx.globalCompositeOperation='destination-out';fx.fillStyle='rg
  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.vx*=.985;p.l-=.012;fx.fillStyle=p.c;fx.globalAlpha=Math.max(p.l,0);fx.beginPath();fx.arc(p.x,p.y,2.2,0,7);fx.fill()}
  fx.globalAlpha=1;parts=parts.filter(p=>p.l>0);if(parts.length)requestAnimationFrame(fxLoop);else{fxOn=false;fx.clearRect(0,0,fxc.width,fxc.height)}}
 function fireworks(){for(let k=0;k<9;k++)setTimeout(()=>boom(fxc.width*(.15+Math.random()*.7),fxc.height*(.15+Math.random()*.4)),k*450)}
-let lastFx=null;setInterval(async()=>{try{const j=await(await fetch('/api/fx')).json();if(lastFx!==null&&j.n!==lastFx)fireworks();lastFx=j.n}catch(e){}},3000);
+const smk=document.getElementById('smk'),sx=smk.getContext('2d'),bgm=document.getElementById('bgm');let puffs=[],smOn=false,wantMusic=false;
+function smoke(){smk.width=innerWidth;smk.height=innerHeight;for(let k=0;k<26;k++)puffs.push({x:Math.random()*smk.width,y:smk.height+40+Math.random()*80,r:50+Math.random()*70,vy:-(.5+Math.random()*1.1),vx:(Math.random()-.5)*.6,a:0,d:Math.random()*80,t:0});if(!smOn){smOn=true;requestAnimationFrame(smLoop)}}
+function smLoop(){sx.clearRect(0,0,smk.width,smk.height);for(const p of puffs){p.t++;if(p.t<p.d)continue;p.x+=p.vx;p.y+=p.vy;p.r+=.35;const life=p.t-p.d;p.a=Math.min(life/40,1)*Math.max(1-life/330,0)*.5;const g=sx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);g.addColorStop(0,'rgba(210,210,215,'+p.a+')');g.addColorStop(1,'rgba(210,210,215,0)');sx.fillStyle=g;sx.beginPath();sx.arc(p.x,p.y,p.r,0,7);sx.fill()}
+ puffs=puffs.filter(p=>p.t-p.d<330);if(puffs.length)requestAnimationFrame(smLoop);else{smOn=false;sx.clearRect(0,0,smk.width,smk.height)}}
+function scene(){const e=document.getElementById('scene');e.classList.add('on');requestAnimationFrame(()=>e.classList.add('show'));setTimeout(()=>{e.classList.remove('show');setTimeout(()=>e.classList.remove('on'),900)},7000)}
+function music(url){if(url&&bgm.src!==url)bgm.src=url;wantMusic=true;bgm.play().then(()=>wantMusic=false).catch(()=>{})}
+addEventListener('pointerdown',()=>{if(wantMusic)bgm.play().then(()=>wantMusic=false).catch(()=>{})},{passive:true});
+function runFx(j){if(j.type==='fireworks')fireworks();else if(j.type==='smoke')smoke();else if(j.type==='scene')scene();else if(j.type==='music')music(j.url);else if(j.type==='stop'){bgm.pause();wantMusic=false}}
+let lastFx=null;setInterval(async()=>{try{const j=await(await fetch('/api/fx')).json();if(lastFx!==null&&j.n!==lastFx)runFx(j);lastFx=j.n}catch(e){}},3000);
 let atok=localStorage.adm||'',admT=null;const adm=document.getElementById('adm'),admTab=document.getElementById('admTab');
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 async function admLoad(){const r=await fetch('/api/admin/orders?token='+encodeURIComponent(atok));if(!r.ok){admOff();return false}
@@ -101,7 +121,8 @@ function admOn(){admTab.style.display='block';admLoad();clearInterval(admT);admT
 function admOff(){clearInterval(admT);admTab.style.display='none';adm.classList.remove('open');localStorage.removeItem('adm');atok=''}
 admTab.onclick=()=>adm.classList.toggle('open');
 admOut.onclick=admOff;
-fxBtn.onclick=async()=>{await fetch('/api/admin/fireworks?token='+encodeURIComponent(atok));fireworks()};
+const send=async(type,url)=>{const r=await fetch('/api/admin/fx?token='+encodeURIComponent(atok)+'&type='+type+(url?'&url='+encodeURIComponent(url):''));if(!r.ok){alert((await r.json()).error);return false}runFx({type,url});lastFx=(await r.json()).n;return true};
+fxBtn.onclick=()=>send('fireworks');smBtn.onclick=()=>send('smoke');scBtn.onclick=()=>send('scene');mStop.onclick=()=>send('stop');mBtn.onclick=()=>{const u=mUrl.value.trim();if(u)send('music',u);else alert('Cole o link https do mp3')};
 let taps=0,tt;nav.onclick=()=>{taps++;clearTimeout(tt);tt=setTimeout(()=>taps=0,1500);if(taps>=5){taps=0;if(atok)return admOn();const p=prompt('Senha do admin:');if(p){atok=p;fetch('/api/admin/orders?token='+encodeURIComponent(p)).then(r=>{if(r.ok){localStorage.adm=p;admOn()}else{atok='';alert('Senha incorreta')}})}}};
 if(atok)admOn();
 </script>
