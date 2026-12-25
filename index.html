@@ -29,22 +29,26 @@ body.chat #hero{display:none}
 body.chat #log{display:flex}
 body.chat{background:linear-gradient(180deg,#3a3f8f 0%,#1a1a26 40%,#14141c 100%)}
 #snow{position:fixed;inset:0;pointer-events:none;z-index:50}
-#promo{position:fixed;left:50%;top:38%;z-index:60;transform:translate(-50%,-50%);transform-origin:100% 100%;text-align:center;pointer-events:none;width:92vw;max-width:480px}
-#promo .hat{width:96px;height:80px;display:block;margin:0 auto -22px 14%;transform:rotate(-8deg);position:relative;z-index:2;filter:drop-shadow(0 3px 4px #0006)}
-#ptxt{position:relative;height:104px;padding-top:6px;font-weight:800;color:#fff;text-shadow:0 2px 12px #0008}
-#ptxt .ln{display:block;font-size:24px;line-height:1.25}
-#ptxt .ln.big{font-size:38px;color:#fff6c2}
+#promo{position:fixed;left:50%;top:36%;z-index:60;transform:translate(-50%,-50%);transform-origin:100% 100%;pointer-events:none;width:min(78vw,310px)}
+#pbox{position:relative;margin-top:34px;padding:16px 14px 14px;border-radius:22px;text-align:center;background:linear-gradient(135deg,#c4162f,#8a0f22);border:2px solid #ffffffd0;box-shadow:0 8px 28px #0007;overflow:hidden;transition:transform 1.4s ease-in,opacity 1.4s}
+#promo .hat{position:absolute;left:8px;top:-4px;width:66px;height:54px;transform:rotate(-12deg);z-index:3;filter:drop-shadow(0 2px 3px #0007)}
+#ptxt{position:relative;font-weight:800;color:#fff;text-shadow:0 1px 6px #0006}
+#ptxt .ln{display:block;font-size:16px;line-height:1.3;color:#ffe9b0}
+#ptxt .ln.big{font-size:26px;color:#fff}
 .l{display:inline-block;white-space:pre}
-.fk{position:absolute;top:0;width:9px;height:9px;animation:fk linear infinite;opacity:.95}
-@keyframes fk{from{transform:translateY(0) rotate(0)}to{transform:translateY(110px) rotate(200deg)}}
+.fk{position:absolute;top:-10px;animation:fk linear infinite;opacity:.95;z-index:1}
+@keyframes fk{from{transform:translateY(0) rotate(0)}to{transform:translateY(100px) rotate(200deg)}}
+#pbox .fkw{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #promo.tilt{animation:tilt 1.1s ease-in forwards}
 @keyframes tilt{to{transform:translate(-50%,-50%) rotate(24deg)}}
-#promo.go .l{transition:transform 1.4s cubic-bezier(.5,0,1,.6),opacity 1.4s;transform:translate(var(--dx),115vh) rotate(var(--r));opacity:0}
-#promo.go .fk{animation:none;transition:transform 1.5s ease-in;transform:translateY(105vh) rotate(300deg)}
-#promo.go .hat{transition:transform 1.4s ease-in,opacity 1.4s;transform:translate(60px,115vh) rotate(80deg);opacity:0}
+#promo.go .fkw{overflow:visible}
+#promo.go #pbox{overflow:visible;transform:translate(70px,115vh) rotate(60deg);opacity:0}
+#promo.go .l{transition:transform 1.4s cubic-bezier(.5,0,1,.6),opacity 1.4s;transform:translate(var(--dx),60vh) rotate(var(--r));opacity:0}
+#promo.go .fk{animation:none;transition:transform 1.5s ease-in;transform:translateY(80vh) rotate(300deg)}
+#promo.go .hat{transition:transform 1.4s ease-in,opacity 1.4s;transform:translate(40px,115vh) rotate(80deg);opacity:0}
 </style></head><body>
 <canvas id="snow"></canvas>
-<div id="promo"><svg class="hat" viewBox="0 0 110 90"><path d="M10 78 Q20 20 70 8 Q60 30 98 62 L100 78Z" fill="#d81b36"/><rect x="4" y="68" width="104" height="22" rx="11" fill="#fff"/><circle cx="72" cy="9" r="10" fill="#fff"/></svg><div id="ptxt"><span class="ln" data-t="Por tempo limitado"></span><span class="ln big" data-t="R$ 90 por app"></span></div></div>
+<div id="promo"><svg class="hat" viewBox="0 0 110 90"><path d="M10 78 Q20 20 70 8 Q60 30 98 62 L100 78Z" fill="#e8213d"/><rect x="4" y="68" width="104" height="22" rx="11" fill="#fff"/><circle cx="72" cy="9" r="10" fill="#fff"/></svg><div id="pbox"><div class="fkw" id="fkw"></div><div id="ptxt"><span class="ln" data-t="Por tempo limitado"></span><span class="ln big" data-t="R$ 90 por app"></span></div></div></div>
 <nav>🎄 Sonnet Projects</nav>
 <div id="hero">
 <h1>O que vamos criar?</h1>
@@ -62,9 +66,9 @@ x.fillStyle='#fff';x.beginPath();x.arc(0,0,S/28,0,7);x.fill();return c};
 const sp=[flakeSprite(24,0),flakeSprite(24,1),flakeSprite(24,2)];
 const fl=Array.from({length:22},()=>({x:Math.random()*W,y:Math.random()*H,s:8+Math.random()*12,v:.4+Math.random()*.9,d:Math.random()*6,a:Math.random()*6,w:(Math.random()-.5)*.02,i:Math.floor(Math.random()*3),o:.5+Math.random()*.5}));
 (function t(){x.clearRect(0,0,W,H);for(const f of fl){f.y+=f.v;f.d+=.015;f.a+=f.w;f.x+=Math.sin(f.d)*.5;if(f.y>H+20){f.y=-20;f.x=Math.random()*W}x.save();x.globalAlpha=f.o;x.translate(f.x,f.y);x.rotate(f.a);x.drawImage(sp[f.i],-f.s/2,-f.s/2,f.s,f.s);x.restore()}requestAnimationFrame(t)})();
-const p=document.getElementById('promo'),tx=document.getElementById('ptxt');
+const p=document.getElementById('promo'),tx=document.getElementById('fkw');
 p.querySelectorAll('.ln').forEach(e=>{for(const ch of e.dataset.t){const s=document.createElement('span');s.className='l';s.textContent=ch;s.style.setProperty('--dx',(Math.random()*160-30)+'px');s.style.setProperty('--r',(Math.random()*540-100)+'deg');s.style.transitionDelay=Math.random()*.6+'s';e.appendChild(s)}});
-for(let i=0;i<16;i++){const im=new Image();im.src=flakeSprite(10,i%3).toDataURL();im.className='fk';im.style.left=(4+Math.random()*90)+'%';im.style.width=im.style.height=(5+Math.random()*5)+'px';im.style.animationDuration=(2+Math.random()*2.5)+'s';im.style.animationDelay=-Math.random()*4+'s';tx.appendChild(im)}
+for(let i=0;i<16;i++){const im=new Image();im.src=flakeSprite(10,i%3).toDataURL();im.className='fk';im.style.left=(3+Math.random()*92)+'%';im.style.width=im.style.height=(7+Math.random()*6)+'px';im.style.animationDuration=(2+Math.random()*2.5)+'s';im.style.animationDelay=-Math.random()*4+'s';tx.appendChild(im)}
 setTimeout(()=>{p.classList.add('tilt');setTimeout(()=>{p.classList.add('go');setTimeout(()=>p.remove(),2600)},900)},7000)})();
 </script>
 <script>
