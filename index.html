@@ -7,18 +7,18 @@ body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:#0
 body:before{content:"";position:fixed;left:50%;bottom:-25vh;width:140vw;height:75vh;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 100%,#ff5a3c 0%,#e8368f 28%,#5b4bff 55%,transparent 72%);filter:blur(60px);opacity:.85;z-index:0;pointer-events:none}
 nav{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;font-weight:700;font-size:18px}
 nav a{font-size:14px;font-weight:600;color:#0b0b10;background:#fff;padding:8px 14px;border-radius:999px;text-decoration:none}
-#hero{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 16px 60px;text-align:center}
+#hero{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 8px 60px;text-align:center}
 .pill{font-size:13px;padding:6px 12px;border-radius:999px;background:#ffffff18;border:1px solid #ffffff30;margin-bottom:18px;backdrop-filter:blur(8px)}
 h1{margin:0 0 10px;font-size:clamp(32px,9vw,52px);font-weight:800;letter-spacing:-.03em;line-height:1.08}
 .sub{margin:0 0 28px;color:#d0d0da;font-size:clamp(15px,4vw,18px)}
-#box{width:100%;max-width:680px;background:#16161dcc;border:1px solid #ffffff26;border-radius:22px;padding:14px;backdrop-filter:blur(14px);box-shadow:0 20px 60px #0008;text-align:left}
-#i{width:100%;min-height:70px;max-height:200px;resize:none;background:transparent;border:0;outline:0;color:#fff;font:inherit;font-size:16px}
+#box{width:100%;max-width:none;background:#16161dcc;border:1px solid #ffffff26;border-radius:18px;padding:8px 10px;backdrop-filter:blur(14px);box-shadow:0 20px 60px #0008;text-align:left}
+#i{width:100%;min-height:38px;max-height:140px;resize:none;background:transparent;border:0;outline:0;color:#fff;font:inherit;font-size:16px}
 #i::placeholder{color:#8d8d9a}
 .row{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
-.ib{width:38px;height:38px;border-radius:50%;border:1px solid #ffffff30;background:transparent;color:#fff;font-size:20px;cursor:pointer}
+.ib{width:32px;height:32px;border-radius:50%;border:1px solid #ffffff30;background:transparent;color:#fff;font-size:18px;cursor:pointer}
 .send{background:#fff;color:#0b0b10;border:0;font-weight:800}
 #chips{font-size:13px;color:#b9c3ff;margin-top:6px}
-#sug{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:20px;max-width:680px}
+#sug{display:flex;width:100%;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:20px;max-width:680px}
 #sug button{background:#ffffff14;border:1px solid #ffffff26;color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer}
 #log{display:none;position:relative;z-index:2;flex:1;overflow:auto;padding:12px 16px 170px;flex-direction:column;gap:10px;width:100%;max-width:760px;margin:0 auto}
 .m{max-width:85%;padding:11px 15px;border-radius:16px;white-space:pre-wrap;line-height:1.4}
@@ -30,17 +30,24 @@ body.chat #hero{position:fixed;left:0;right:0;bottom:0;padding:0 12px 12px;flex:
 body.chat #hero h1,body.chat #hero .sub,body.chat #hero .pill,body.chat #sug{display:none}
 body.chat #log{display:flex}
 body.chat #i{min-height:44px}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:50}
 </style></head><body>
+<canvas id="snow"></canvas>
 <nav><span>🎄 Sonnet Projects</span><a href="/admin" style="display:none">Admin</a></nav>
 <div id="hero">
 <div class="pill">🎅 Natal: por tempo limitado R$ 90 por app</div>
 <h1>Crie seu app ou jogo<br>com a Sonnet</h1>
 <p class="sub">Conte sua ideia no chat e a IA constrói tudo para você.</p>
-<form id="f"><div id="box"><textarea id="i" placeholder="Peça à Sonnet para criar um app, site ou jogo..." rows="2"></textarea><div id="chips"></div>
+<form id="f"><div id="box"><textarea id="i" placeholder="Peça à Sonnet para criar um app, site ou jogo..." rows="1"></textarea><div id="chips"></div>
 <div class="row"><button type="button" class="ib" id="clip" title="Anexar foto ou vídeo">+</button><input id="file" type="file" accept="image/*,video/*" multiple hidden><button class="ib send" title="Enviar">↑</button></div></div></form>
 <div id="sug"><button>🎮 Um jogo realista</button><button>🛒 Loja online</button><button>📱 App de delivery</button><button>📊 Painel de gestão</button></div>
 </div>
 <div id="log"></div>
+<script>
+(()=>{const c=document.getElementById('snow'),x=c.getContext('2d');let W,H;const r=()=>{W=c.width=innerWidth;H=c.height=innerHeight};r();addEventListener('resize',r);
+const fl=Array.from({length:80},()=>({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*3,v:.6+Math.random()*1.4,d:Math.random()*6}));
+(function t(){x.clearRect(0,0,W,H);x.fillStyle='#fff';x.beginPath();for(const f of fl){f.y+=f.v;f.d+=.02;f.x+=Math.sin(f.d)*.6;if(f.y>H){f.y=-5;f.x=Math.random()*W}x.moveTo(f.x+f.r,f.y);x.arc(f.x,f.y,f.r,0,7)}x.fill();requestAnimationFrame(t)})();})();
+</script>
 <script>
 let sid=null,polling=null;const log=document.getElementById('log');
 const add=(t,c)=>{const d=document.createElement('div');d.className='m '+c;d.textContent=t.replace(/\*\*/g,'');log.append(d);log.scrollTop=1e9;return d};
