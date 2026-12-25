@@ -27,13 +27,13 @@ Prefira HTML/CSS/JS puro que rode abrindo o index.html, sem build, salvo se o pe
 Formato de saída OBRIGATÓRIO: para cada arquivo escreva uma linha "=== FILE: caminho/relativo ===" seguida do conteúdo bruto (sem cercas de markdown). Inclua um README.md. Nada fora desse formato.`;
 
 async function gemini(system, messages, max_tokens) {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-2.5-flash'}:generateContent`, {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite'}:generateContent`, {
     method: 'POST',
     headers: { 'x-goog-api-key': GEMINI_KEY, 'content-type': 'application/json' },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      generationConfig: { maxOutputTokens: Math.max(max_tokens, 8000) * 2, thinkingConfig: { thinkingBudget: 0 } },
+      generationConfig: { maxOutputTokens: Math.max(max_tokens, 8000) * 2 },
     }),
   });
   const j = await r.json();
