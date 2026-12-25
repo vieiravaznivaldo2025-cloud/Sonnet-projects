@@ -3,6 +3,7 @@ services:
     name: sonnet-projects
     runtime: node
     plan: free
+    healthCheckPath: /health
     buildCommand: echo ok
     startCommand: node server.js
     envVars:

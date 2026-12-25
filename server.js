@@ -160,6 +160,7 @@ http
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
         return res.end(fs.readFileSync(path.join(__dirname, 'index.html')));
       }
+      if (url.pathname === '/health') return json(res, 200, { ok: true, uptime: Math.round(process.uptime()) });
       if (req.method === 'GET' && url.pathname === '/admin') {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
         return res.end(fs.readFileSync(path.join(__dirname, 'admin.html')));
@@ -229,3 +230,23 @@ http
     }
   })
   .listen(PORT, () => console.log(`Sonnet Projects em http://localhost:${PORT} ${MP_TOKEN ? '(Mercado Pago)' : '(Pix manual)'}`));
+
+// Vigia: erros inesperados não derrubam o servidor
+process.on('uncaughtException', (e) => console.error('uncaughtException', e));
+process.on('unhandledRejection', (e) => console.error('unhandledRejection', e));
+
+// Mantém o plano grátis acordado e reinicia se o servidor deixar de responder
+const SELF_URL = process.env.RENDER_EXTERNAL_URL;
+if (SELF_URL) {
+  let fails = 0;
+  setInterval(async () => {
+    try {
+      const r = await fetch(SELF_URL + '/health', { signal: AbortSignal.timeout(20000) });
+      if (!r.ok) throw new Error('status ' + r.status);
+      fails = 0;
+    } catch (e) {
+      console.error('vigia: falha', ++fails, e.message);
+      if (fails >= 3) process.exit(1); // o Render sobe o servidor de novo automaticamente
+    }
+  }, 10 * 60 * 1000);
+}
