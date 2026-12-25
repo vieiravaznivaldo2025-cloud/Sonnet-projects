@@ -193,11 +193,20 @@ http
         return res.end(fs.readFileSync(path.join(__dirname, 'admin.html')));
       }
       if (req.method === 'POST' && url.pathname === '/api/chat') {
-        const { sid, message, files } = await body(req);
+        const { sid, message, files, history } = await body(req);
         let s = sessions[sid];
         if (!s) {
           const id = crypto.randomUUID();
           s = sessions[id] = { id, messages: [], paid: false };
+          // servidor reiniciou: restaura a conversa enviada pelo navegador
+          if (Array.isArray(history)) {
+            for (const m of history.slice(-30)) {
+              if (m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string') {
+                s.messages.push({ role: m.role, content: m.content.slice(0, 4000) });
+              }
+            }
+            while (s.messages.length && s.messages[0].role !== 'user') s.messages.shift();
+          }
         }
         if (s.paid) return json(res, 400, { error: 'Pedido já pago' });
         const okFiles = (Array.isArray(files) ? files : []).filter(

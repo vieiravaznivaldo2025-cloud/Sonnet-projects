@@ -74,7 +74,7 @@ setTimeout(()=>{p.classList.add('tilt');setTimeout(()=>{p.classList.add('go');se
 <script>
 let sid=null,polling=null;const log=document.getElementById('log');
 const add=(t,c)=>{const d=document.createElement('div');d.className='m '+c;d.textContent=t.replace(/\*\*/g,'');log.append(d);log.scrollTop=1e9;return d};
-let pending=[];
+let pending=[],hist=[];
 const MAX_VIDEO=8*1024*1024;
 const toB64=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(b)});
 async function prep(file){
@@ -87,8 +87,8 @@ clip.onclick=()=>file.click();
 file.onchange=async()=>{for(const x of file.files){const p=await prep(x);if(p)pending.push(p)}file.value='';chips.textContent=pending.length?'📎 '+pending.map(p=>p.name).join(', '):''};
 f.onsubmit=async e=>{e.preventDefault();const t=i.value.trim();if(!t&&!pending.length)return;i.value='';document.body.classList.add('chat');
  const files=pending.map(({mime,data})=>({mime,data}));add((t||'')+(pending.length?'\n📎 '+pending.length+' anexo(s)':''),'u');pending=[];chips.textContent='';
- const r=await fetch('/api/chat',{method:'POST',body:JSON.stringify({sid,message:t,files})});const j=await r.json();
- if(j.error)return add('Erro: '+j.error,'a');sid=j.sid;add(j.reply,'a');if(j.payment)showPay(j.payment)};
+ const r=await fetch('/api/chat',{method:'POST',body:JSON.stringify({sid,message:t,files,history:hist})});const j=await r.json();
+ if(j.error)return add('Erro: '+j.error,'a');sid=j.sid;hist.push({role:'user',content:t||'Segue em anexo.'},{role:'assistant',content:j.reply});add(j.reply,'a');if(j.payment)showPay(j.payment)};
 function showPay(p){const d=document.createElement('div');d.className='pay';
  d.innerHTML=`<b>Pague R$ ${p.price},00 via Pix para eu começar a criar:</b><br>`+(p.qrImg?`<img width=200 src="data:image/png;base64,${p.qrImg}"><br>`:'')+
  `<textarea readonly>${p.qr}</textarea><div>Depois de pagar, envie o comprovante para um destes números (WhatsApp):<br><b>63 98470-7831</b><br><b>63 9274-0974</b></div><div id="st">Aguardando pagamento...</div>`+(p.mock?'<button id="mp">Simular pagamento (modo teste)</button>':'');
