@@ -29,15 +29,15 @@ body.chat #hero{display:none}
 body.chat #log{display:flex}
 body.chat{background:linear-gradient(180deg,#3a3f8f 0%,#1a1a26 40%,#14141c 100%)}
 #snow{position:fixed;inset:0;pointer-events:none;z-index:50}
-#promo{position:fixed;left:50%;top:36%;z-index:60;transform:translate(-50%,-50%);transform-origin:100% 100%;pointer-events:none;width:min(58vw,230px)}
-#pbox{position:relative;margin-top:26px;padding:12px 10px 10px;border-radius:18px;text-align:center;background:linear-gradient(135deg,#c4162f,#8a0f22);border:2px solid #ffffffd0;box-shadow:0 8px 28px #0007;overflow:hidden;transition:transform 1.4s ease-in,opacity 1.4s}
-#promo .hat{position:absolute;left:6px;top:-4px;width:46px;height:38px;transform:rotate(-12deg);z-index:3;filter:drop-shadow(0 2px 3px #0007)}
+#promo{position:fixed;left:50%;top:36%;z-index:60;transform:translate(-50%,-50%);transform-origin:100% 100%;pointer-events:none;width:min(44vw,175px)}
+#pbox{position:relative;margin-top:20px;padding:8px 6px 7px;border-radius:14px;text-align:center;background:linear-gradient(135deg,#c4162f,#8a0f22);border:2px solid #ffffffd0;box-shadow:0 8px 28px #0007;overflow:hidden;transition:transform 1.4s ease-in,opacity 1.4s}
+#promo .hat{position:absolute;left:4px;top:-2px;width:32px;height:27px;transform:rotate(-12deg);z-index:3;filter:drop-shadow(0 2px 3px #0007)}
 #ptxt{position:relative;font-weight:800;color:#fff;text-shadow:0 1px 6px #0006}
-#ptxt .ln{display:block;font-size:12px;line-height:1.3;color:#ffe9b0}
-#ptxt .ln.big{font-size:19px;color:#fff}
+#ptxt .ln{display:block;font-size:9px;line-height:1.3;color:#ffe9b0}
+#ptxt .ln.big{font-size:14px;color:#fff}
 .l{display:inline-block;white-space:pre}
 .fk{position:absolute;top:-10px;animation:fk linear infinite;opacity:1;z-index:1;filter:drop-shadow(0 0 2px #fff) brightness(1.3)}
-@keyframes fk{from{transform:translateY(0) rotate(0)}to{transform:translateY(80px) rotate(200deg)}}
+@keyframes fk{from{transform:translateY(0) rotate(0)}to{transform:translateY(55px) rotate(200deg)}}
 #pbox .fkw{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #promo.tilt{animation:tilt 1.1s ease-in forwards}
 @keyframes tilt{to{transform:translate(-50%,-50%) rotate(24deg)}}
@@ -68,7 +68,7 @@ const fl=Array.from({length:22},()=>({x:Math.random()*W,y:Math.random()*H,s:8+Ma
 (function t(){x.clearRect(0,0,W,H);for(const f of fl){f.y+=f.v;f.d+=.015;f.a+=f.w;f.x+=Math.sin(f.d)*.5;if(f.y>H+20){f.y=-20;f.x=Math.random()*W}x.save();x.globalAlpha=f.o;x.translate(f.x,f.y);x.rotate(f.a);x.drawImage(sp[f.i],-f.s/2,-f.s/2,f.s,f.s);x.restore()}requestAnimationFrame(t)})();
 const p=document.getElementById('promo'),tx=document.getElementById('fkw');
 p.querySelectorAll('.ln').forEach(e=>{for(const ch of e.dataset.t){const s=document.createElement('span');s.className='l';s.textContent=ch;s.style.setProperty('--dx',(Math.random()*160-30)+'px');s.style.setProperty('--r',(Math.random()*540-100)+'deg');s.style.transitionDelay=Math.random()*.6+'s';e.appendChild(s)}});
-for(let i=0;i<26;i++){const im=new Image();im.src=flakeSprite(24,i%3).toDataURL();im.className='fk';im.style.left=(3+Math.random()*92)+'%';im.style.width=im.style.height=(8+Math.random()*7)+'px';im.style.animationDuration=(2+Math.random()*2.5)+'s';im.style.animationDelay=-Math.random()*4+'s';tx.appendChild(im)}
+for(let i=0;i<26;i++){const im=new Image();im.src=flakeSprite(24,i%3).toDataURL();im.className='fk';im.style.left=(3+Math.random()*92)+'%';im.style.width=im.style.height=(6+Math.random()*4)+'px';im.style.animationDuration=(2+Math.random()*2.5)+'s';im.style.animationDelay=-Math.random()*4+'s';tx.appendChild(im)}
 setTimeout(()=>{p.classList.add('tilt');setTimeout(()=>{p.classList.add('go');setTimeout(()=>p.remove(),2600)},900)},7000)})();
 </script>
 <script>
