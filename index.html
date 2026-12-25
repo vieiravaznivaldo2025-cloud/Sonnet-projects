@@ -15,13 +15,26 @@ button{padding:12px 18px;border:0;border-radius:8px;background:#3b5bdb;color:#ff
 </style></head><body>
 <h1>✨ Sonnet Projects — conte sua ideia, a IA cria o app ou jogo</h1>
 <div id="log"></div>
-<form id="f"><input id="i" placeholder="Descreva o que você quer..." autocomplete="off"><button>Enviar</button></form>
+<form id="f"><button type="button" id="clip" title="Anexar foto ou vídeo">📎</button><input id="file" type="file" accept="image/*,video/*" multiple hidden><input id="i" placeholder="Descreva o que você quer..." autocomplete="off"><button>Enviar</button></form>
+<div id="chips" style="padding:0 14px 8px;font-size:13px;color:#8fa8ff"></div>
 <script>
 let sid=null,polling=null;const log=document.getElementById('log');
 const add=(t,c)=>{const d=document.createElement('div');d.className='m '+c;d.textContent=t.replace(/\*\*/g,'');log.append(d);log.scrollTop=1e9;return d};
 add('Olá! Sou a Sonnet Projects. Me conte o que você quer criar (app, site ou jogo).','a');
-f.onsubmit=async e=>{e.preventDefault();const t=i.value.trim();if(!t)return;i.value='';add(t,'u');
- const r=await fetch('/api/chat',{method:'POST',body:JSON.stringify({sid,message:t})});const j=await r.json();
+let pending=[];
+const MAX_VIDEO=8*1024*1024;
+const toB64=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(b)});
+async function prep(file){
+ if(file.type.startsWith('video/')){if(file.size>MAX_VIDEO){alert('Vídeo muito grande (máx. 8 MB): '+file.name);return null}return{mime:file.type,data:await toB64(file),name:file.name}}
+ if(!file.type.startsWith('image/'))return null;
+ const img=await createImageBitmap(file);const k=Math.min(1,1280/Math.max(img.width,img.height));
+ const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ return{mime:'image/jpeg',data:c.toDataURL('image/jpeg',.8).split(',')[1],name:file.name}}
+clip.onclick=()=>file.click();
+file.onchange=async()=>{for(const x of file.files){const p=await prep(x);if(p)pending.push(p)}file.value='';chips.textContent=pending.length?'📎 '+pending.map(p=>p.name).join(', '):''};
+f.onsubmit=async e=>{e.preventDefault();const t=i.value.trim();if(!t&&!pending.length)return;i.value='';
+ const files=pending.map(({mime,data})=>({mime,data}));add((t||'')+(pending.length?'\n📎 '+pending.length+' anexo(s)':''),'u');pending=[];chips.textContent='';
+ const r=await fetch('/api/chat',{method:'POST',body:JSON.stringify({sid,message:t,files})});const j=await r.json();
  if(j.error)return add('Erro: '+j.error,'a');sid=j.sid;add(j.reply,'a');if(j.payment)showPay(j.payment)};
 function showPay(p){const d=document.createElement('div');d.className='pay';
  d.innerHTML=`<b>Pague R$ ${p.price},00 via Pix para eu começar a criar:</b><br>`+(p.qrImg?`<img width=200 src="data:image/png;base64,${p.qrImg}"><br>`:'')+

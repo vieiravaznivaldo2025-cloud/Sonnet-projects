@@ -33,7 +33,10 @@ async function gemini(system, messages, max_tokens) {
     headers: { 'x-goog-api-key': GEMINI_KEY, 'content-type': 'application/json' },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
-      contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+      contents: messages.map((m) => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content }, ...(m.files || []).map((f) => ({ inline_data: { mime_type: f.mime, data: f.data } }))],
+      })),
       generationConfig: { maxOutputTokens: Math.max(max_tokens, 8000) * 2 },
     }),
   };
@@ -54,7 +57,23 @@ async function claude(system, messages, max_tokens) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens, system, messages }),
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens,
+      system,
+      messages: messages.map((m) => {
+        const imgs = (m.files || []).filter((f) => f.mime.startsWith('image/'));
+        const vids = (m.files || []).length - imgs.length;
+        if (!imgs.length && !vids) return { role: m.role, content: m.content };
+        return {
+          role: m.role,
+          content: [
+            ...imgs.map((f) => ({ type: 'image', source: { type: 'base64', media_type: f.mime, data: f.data } })),
+            { type: 'text', text: m.content + (vids ? `\n[O cliente enviou ${vids} vídeo(s) que você não consegue ver]` : '') },
+          ],
+        };
+      }),
+    }),
   });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error?.message || 'Erro na API da Anthropic');
@@ -114,7 +133,8 @@ async function build(s) {
   s.tries = (s.tries || 0) + 1;
   try {
     const convo = s.messages.map((m) => `${m.role === 'user' ? 'Cliente' : 'IA'}: ${m.content}`).join('\n');
-    const text = await claude(BUILD_PROMPT, [{ role: 'user', content: `Conversa com o cliente:\n${convo}\n\nConstrua o projeto agora.` }], 16000);
+    const allFiles = s.messages.flatMap((m) => m.files || []);
+    const text = await claude(BUILD_PROMPT, [{ role: 'user', content: `Conversa com o cliente (as fotos/vídeos anexados seguem junto, use-os como referência visual):\n${convo}\n\nConstrua o projeto agora.`, files: allFiles }], 16000);
     const dir = path.join(OUT, s.id);
     const unfence = (c) => c.replace(/^\s*```[\w-]*\n/, '').replace(/\n```\s*$/, '\n');
     const parts = text.split(/^[ \t]*[#*=_-]*\s*FILE:\s*`?(.+?)`?\s*[#*=_-]*\s*$/im);
@@ -145,10 +165,17 @@ const json = (res, code, obj) => {
   res.writeHead(code, { 'content-type': 'application/json' });
   res.end(JSON.stringify(obj));
 };
+const MAX_FILES_B64 = 15e6; // limite de anexos por pedido (base64) para caber na API
 const body = (req) =>
-  new Promise((ok) => {
+  new Promise((ok, fail) => {
     let d = '';
-    req.on('data', (c) => (d += c));
+    req.on('data', (c) => {
+      d += c;
+      if (d.length > 22e6) {
+        fail(new Error('Arquivos grandes demais'));
+        req.destroy();
+      }
+    });
     req.on('end', () => ok(d ? JSON.parse(d) : {}));
   });
 
@@ -166,14 +193,21 @@ http
         return res.end(fs.readFileSync(path.join(__dirname, 'admin.html')));
       }
       if (req.method === 'POST' && url.pathname === '/api/chat') {
-        const { sid, message } = await body(req);
+        const { sid, message, files } = await body(req);
         let s = sessions[sid];
         if (!s) {
           const id = crypto.randomUUID();
           s = sessions[id] = { id, messages: [], paid: false };
         }
         if (s.paid) return json(res, 400, { error: 'Pedido já pago' });
-        s.messages.push({ role: 'user', content: String(message).slice(0, 4000) });
+        const okFiles = (Array.isArray(files) ? files : []).filter(
+          (f) => f && /^(image|video)\/[\w.+-]+$/.test(f.mime) && typeof f.data === 'string' && /^[A-Za-z0-9+/=]+$/.test(f.data),
+        );
+        const used = s.messages.flatMap((m) => m.files || []).reduce((n, f) => n + f.data.length, 0);
+        if (used + okFiles.reduce((n, f) => n + f.data.length, 0) > MAX_FILES_B64) {
+          return json(res, 400, { error: 'Limite de fotos/vídeos do pedido atingido. Envie arquivos menores.' });
+        }
+        s.messages.push({ role: 'user', content: String(message || 'Segue em anexo.').slice(0, 4000), files: okFiles });
         let reply;
         try {
           reply = await claude(CHAT_PROMPT, s.messages, 1000);
